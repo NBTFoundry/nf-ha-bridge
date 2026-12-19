@@ -1,8 +1,12 @@
 # SPDX-License-Identifier: MPL-2.0
 # HA Bridge for NBT Manager. Targets:
 #   host              build/nbt-ha-bridge-host (Linux, X11)
-#   test              the Python tests (the host build started as NBT Manager
-#                     starts it, the package, the notices)
+#   test              the unit test (the car's values), the Python tests (the host
+#                     build started as NBT Manager starts it: the screen, the
+#                     service and its phone page; the package, the notices), the
+#                     texts and fonts current
+#   text              src/text.* and src/fonts from text/ (the SDK's ui_text.py,
+#                     make_ui_fonts.py; NOTO_CJK)
 #   test-asan         the launches under AddressSanitizer and UBSan
 #   check-static-init nothing of ours runs before main
 #   notice            legal/NOTICE.txt (notice-check: it is current)
@@ -44,25 +48,32 @@ ifeq ($(value nbt_stamp),)
 $(error $(NBT_SDK_ROOT) has no nbt-stamp.mk: update that SDK checkout)
 endif
 
-# --- Our sources. An upstream project goes in third_party/ as a submodule,
-# unmodified, compiled from its own source list with -w. ---
-APP_SRC := src/main.cpp
-# The SDK's UI kit draws the screens in NBT Manager's look (docs/ui.md).
+# --- Our sources: the car's values, the phone page, the screen, the texts
+# (text/, generated) and the fonts of their Chinese and Japanese characters
+# (generated, C). The SDK's UI kit draws the screen in NBT Manager's look
+# (docs/ui.md); its fonts and LVGL come from the SDK (NBT_SDK_UI_*). ---
+APP_SRC := src/readings.cpp src/phone_page.cpp src/screen.cpp src/text.cpp src/main.cpp
+FONT_SRC := $(sort $(wildcard src/fonts/*.c))
 APP_INC := $(NBT_SDK_INC) $(NBT_SDK_UI_INC) -Isrc
 APP_CXXFLAGS := -std=c++11 -O2 -Wall -Wextra -Werror -fno-exceptions -fno-rtti $(CXXFLAGS)
 ASAN_FLAGS := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
 objs = $(patsubst %.cpp,$(OBJ_DIR)/$(1)/%.o,$(2))
+font_objs = $(patsubst %.c,$(OBJ_DIR)/$(1)/%.o,$(FONT_SRC))
 
 HOST_COMPILE = $(CXX) $(APP_INC) $(APP_CXXFLAGS)
 ASAN_COMPILE = $(HOST_COMPILE) $(ASAN_FLAGS)
+# The fonts are data: one build serves the desktop and the sanitizer.
+HOST_C_COMPILE = $(CC) -std=gnu99 -O2 -w $(NBT_SDK_INC) $(NBT_SDK_UI_INC) $(CFLAGS)
 
 HOST_APP := $(BUILD_DIR)/nbt-$(APP)-host
 ASAN_APP := $(BUILD_DIR)/nbt-$(APP)-asan
+# The unit test: the car's values (src/readings.cpp) alone.
+UNIT_TEST := $(BUILD_DIR)/readings-test
 # The tests name the build they start in NBT_<APP>_APP.
 APP_ENV := NBT_$(shell echo $(APP) | tr a-z- A-Z_)_APP
 
 .PHONY: all host test test-asan check-static-init format module guest native native-check vm-test package \
-	notice notice-check clean
+	text notice notice-check clean
 
 all: host test
 
@@ -71,29 +82,51 @@ $(OBJ_DIR)/host/%.o: %.cpp $(call stamp,host)
 	@mkdir -p $(dir $@)
 	$(HOST_COMPILE) -MMD -MP -c $< -o $@
 
-$(HOST_APP): $(call objs,host,$(APP_SRC)) $(NBT_SDK_UI_HOST_LIBS)
+$(OBJ_DIR)/host/%.o: %.c $(call stamp,host-c)
+	@mkdir -p $(dir $@)
+	@$(HOST_C_COMPILE) -MMD -MP -c $< -o $@
+
+$(HOST_APP): $(call objs,host,$(APP_SRC)) $(call font_objs,host) $(NBT_SDK_UI_HOST_LIBS)
 	$(CXX) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
 
-host: $(HOST_APP)
+$(UNIT_TEST): $(call objs,asan,tests/readings_test.cpp src/readings.cpp)
+	$(CXX) $(ASAN_FLAGS) $^ $(LDFLAGS) -lm -o $@
+
+host: $(HOST_APP) $(UNIT_TEST)
 
 # --- Sanitizer build ---
 $(OBJ_DIR)/asan/%.o: %.cpp $(call stamp,asan)
 	@mkdir -p $(dir $@)
 	$(ASAN_COMPILE) -MMD -MP -c $< -o $@
 
-$(ASAN_APP): $(call objs,asan,$(APP_SRC)) $(NBT_SDK_UI_ASAN_LIBS)
+$(ASAN_APP): $(call objs,asan,$(APP_SRC)) $(call font_objs,host) $(NBT_SDK_UI_ASAN_LIBS)
 	$(CXX) $(ASAN_FLAGS) $^ $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) -o $@
+
+# --- Texts: text/*.txt into C++, their Chinese and Japanese characters into
+# fonts on the kit's Latin ones (Noto Sans CJK: a distribution's
+# fonts-noto-cjk). Generated files are committed; the tests check them. ---
+NOTO_CJK ?= /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+UI_TEXT = $(PYTHON) $(NBT_SDK_ROOT)/tools/ui_text.py --catalog text --header src/text.hpp \
+	--source src/text.cpp --namespace ha_bridge --guard HA_BRIDGE_TEXT_HPP
+UI_FONTS = $(PYTHON) $(NBT_SDK_ROOT)/tools/make_ui_fonts.py --catalog text --out src/fonts
+
+text:
+	$(UI_TEXT)
+	$(UI_FONTS) --kit-latin --cjk "$(NOTO_CJK)" --prefix ha_bridge_fonts
 
 # --- Tests ---
 test: host
+	$(UI_TEXT) --check
+	$(UI_FONTS) --check
+	$(UNIT_TEST)
 	$(APP_ENV)=$(abspath $(HOST_APP)) NBT_MGR_DIR=$(abspath $(NBT_MGR_DIR)) NBT_SDK_DIR=$(NBT_SDK_ROOT) \
 		NBT_APP_FORM=$(FORM) $(PYTHON) -m unittest discover -s tests -v
 
 test-asan: $(ASAN_APP)
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
-		$(APP_ENV)=$(abspath $(ASAN_APP)) $(PYTHON) -m unittest discover -s tests -v -k Launch
+		$(APP_ENV)=$(abspath $(ASAN_APP)) $(PYTHON) -m unittest discover -s tests -v -k Launch -k Service
 
-# Our objects only: upstream's static constructors are its business.
+# Our objects only: the fonts are C data.
 check-static-init: $(call objs,host,$(APP_SRC))
 	@set -e; \
 	for obj in $^; do \
@@ -106,7 +139,7 @@ check-static-init: $(call objs,host,$(APP_SRC))
 	+@$(NBT_SDK_MAKE) check-static-init
 
 format:
-	clang-format -i src/*.cpp
+	clang-format -i src/main.cpp src/readings.* src/phone_page.* src/screen.* tests/*.cpp
 
 # --- The head unit: built with the NBT toolchain ("make -C ../sdk toolchain"
 # once; sdk/docs/native-apps.md). ---
@@ -115,17 +148,24 @@ format:
 # Manager's nbt-runner, or as a guest, the runner's child process.
 MOD_APP := $(BUILD_DIR)/nbt-$(APP).so
 GUEST_APP := $(BUILD_DIR)/nbt-$(APP).guest
-# The SPDX licence of every linked object, upstream's and ours ("LicenseRef-X
-# AND MPL-2.0"): the link checks it, and refuses GPL or LGPL code in a module.
-APP_LICENSE := MPL-2.0
+# The SPDX licence of our objects: the code's and the fonts' (OFL-1.1). The
+# SDK's (the kit MPL-2.0, LVGL MIT, its fonts OFL-1.1) are its own. The link
+# checks it, and refuses GPL or LGPL code in a module.
+APP_LICENSE := MPL-2.0 AND OFL-1.1
 MOD_COMPILE = $(NBT_MOD_CXX) $(NBT_MOD_CXXFLAGS) -O2 -std=c++11 -Wall -Wextra -Werror -fno-exceptions \
 	-fno-rtti $(APP_INC)
+
+MOD_C_COMPILE = $(NBT_MOD_CC) $(NBT_MOD_CFLAGS) -std=gnu99 -O2 -w $(NBT_SDK_INC) $(NBT_SDK_UI_INC)
 
 $(OBJ_DIR)/mod/%.o: %.cpp $(call stamp,mod) | nbt-sdk-mod
 	@mkdir -p $(dir $@)
 	$(MOD_COMPILE) -MMD -MP -c $< -o $@
 
-MOD_OBJ := $(call objs,mod,$(APP_SRC))
+$(OBJ_DIR)/mod/%.o: %.c $(call stamp,mod-c) | nbt-sdk-mod
+	@mkdir -p $(dir $@)
+	@$(MOD_C_COMPILE) -MMD -MP -c $< -o $@
+
+MOD_OBJ := $(call objs,mod,$(APP_SRC)) $(call font_objs,mod)
 
 $(MOD_APP): $(MOD_OBJ) $(NBT_SDK_MOD_DEPS)
 	$(call nbt_module_link,$@,$(MOD_OBJ),$(APP_LICENSE))
@@ -141,12 +181,17 @@ guest: $(GUEST_APP)
 # when it starts.
 NATIVE_APP := $(BUILD_DIR)/nbt-$(APP)-native
 NATIVE_COMPILE = $(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) $(NBT_QNX_SDK_INC) $(APP_INC) $(APP_CXXFLAGS)
+NATIVE_C_COMPILE = $(NBT_QNX_CC) $(NBT_QNX_CFLAGS) -std=gnu99 -O2 -w $(NBT_SDK_INC) $(NBT_SDK_UI_INC)
 
 $(OBJ_DIR)/native/%.o: %.cpp $(call stamp,native)
 	@mkdir -p $(dir $@)
 	$(NATIVE_COMPILE) -MMD -MP -c $< -o $@
 
-$(NATIVE_APP)-unstripped: $(call objs,native,$(APP_SRC)) $(NBT_SDK_UI_QNX_LIBS)
+$(OBJ_DIR)/native/%.o: %.c $(call stamp,native-c)
+	@mkdir -p $(dir $@)
+	@$(NATIVE_C_COMPILE) -MMD -MP -c $< -o $@
+
+$(NATIVE_APP)-unstripped: $(call objs,native,$(APP_SRC)) $(call font_objs,native) $(NBT_SDK_UI_QNX_LIBS)
 	$(call nbt_qnx_link,$@,$(filter %.o %.a,$^),$(NBT_SDK_QNX_LDLIBS))
 
 $(NATIVE_APP): $(NATIVE_APP)-unstripped
@@ -196,7 +241,10 @@ vm-test: $(NBT_SDK_RUNNER) $(PAYLOAD)
 		-c "waitfor /none 10" -c "slay -s TERM nbt-runner" -c "waitfor /none 3" \
 		-c "NBT_LAUNCH=user NBT_SURFACE=5 NBT_RUNNER_FAKE_GL=1 NBT_RUNNER_FAKE_AUDIO=1 $(VM_RUN) &" \
 		-c "waitfor /none 20" -c "slay -s TERM nbt-runner" -c "waitfor /none 3" \
+		-c "NBT_LAUNCH=user NBT_ROLE=service NBT_BRIDGE_CAPS=service,companion NBT_RUNNER_FAKE_COMPANION=/dev/shmem/page NBT_COMPANION_EVENTS=/dev/shmem/events $(VM_RUN) &" \
+		-c "waitfor /none 10" -c "slay -s TERM nbt-runner" -c "waitfor /none 3" \
 		-x 'ready, 1280x480' -x 'fake-gl: closed: [1-9][0-9]* frames' \
+		-x 'phone page on' -x 'ready, service, caps service,companion' -x 'phone page written' \
 		$^
 endif
 
@@ -233,5 +281,8 @@ DEPS := $(shell find $(OBJ_DIR) -name '*.d' 2>/dev/null)
 
 $(call nbt_stamp,$(call stamp,host),$(HOST_COMPILE),$(CXX))
 $(call nbt_stamp,$(call stamp,asan),$(ASAN_COMPILE),$(CXX))
+$(call nbt_stamp,$(call stamp,host-c),$(HOST_C_COMPILE),$(CC))
 $(call nbt_stamp,$(call stamp,mod),$(MOD_COMPILE),,$(NBT_TOOLCHAIN)/VERSION)
+$(call nbt_stamp,$(call stamp,mod-c),$(MOD_C_COMPILE),,$(NBT_TOOLCHAIN)/VERSION)
 $(call nbt_stamp,$(call stamp,native),$(NATIVE_COMPILE),,$(NBT_TOOLCHAIN)/VERSION)
+$(call nbt_stamp,$(call stamp,native-c),$(NATIVE_C_COMPILE),,$(NBT_TOOLCHAIN)/VERSION)

@@ -6,7 +6,8 @@ The repository's original work is licensed as described in its root README and L
 | Component | Licence | Text |
 | --- | --- | --- |
 | This application (`src/`, `tests/`, `tools/`, build files) | MPL-2.0 | [LICENSE](../LICENSE) |
-| NBT App SDK and its third-party parts | MPL-2.0; MIT, public domain | [MPL-2.0](../LICENSES/MPL-2.0.txt); NOTICE.txt |
+| The texts' Chinese and Japanese characters (`src/fonts`), from Noto Sans CJK | OFL-1.1 | [OFL-1.1](../LICENSES/OFL-1.1.txt); NOTICE.txt |
+| NBT App SDK and its third-party parts: its UI kit's LVGL 9 (MIT), Montserrat and Noto Sans CJK (OFL-1.1), Font Awesome | MPL-2.0; MIT, OFL-1.1, public domain | [MPL-2.0](../LICENSES/MPL-2.0.txt); NOTICE.txt |
 | picolibc (the NBT toolchain's C library, linked into a module or a guest) | BSD-style | NOTICE.txt |
 | compiler-rt, libc++, libc++abi, libunwind (linked in) | Apache-2.0 WITH LLVM-exception | no attribution owed in binaries |
 

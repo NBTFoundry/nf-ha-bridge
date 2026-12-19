@@ -25,7 +25,7 @@ To the maximum extent permitted by applicable law, the authors and contributors 
 
 This notice describes risks and supplements the warranty and liability provisions of the applicable software licenses. It does not replace those licenses or impose additional restrictions on the rights they grant.
 
-NBTFoundry is not affiliated with or endorsed by BMW AG. BMW, iDrive and NBT are trademarks of BMW AG and remain its property.
+NBTFoundry is not affiliated with or endorsed by BMW AG or the Open Home Foundation. BMW, iDrive and NBT are trademarks of BMW AG and remain its property; Home Assistant is a trademark of the Open Home Foundation.
 
 ========================================================================
 

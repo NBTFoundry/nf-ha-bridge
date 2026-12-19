@@ -1,29 +1,48 @@
 # SPDX-License-Identifier: MPL-2.0
 # The package description for tools/package.py (NBTFoundry/manager): one argument
 # per line. `make package` and the release workflow both use it; they add the
-# version, sequence, key, output and executable. Bridge 1.10: the payload is
-# a module or a guest built with the NBT toolchain, run by NBT Manager's
-# nbt-runner (runner); the touch screen; the native form's lines are in
-# native.args.
+# version, sequence, key, output and executable. Bridge 1.11: the payload is a
+# module built with the NBT toolchain, run by NBT Manager's nbt-runner
+# (runner), with a page in the phone app (companion). It shows its values on
+# the iDrive screen (show, controller); its background service (service)
+# reads iDrive's car data (car-data: the names of src/readings.cpp, in that
+# order) and keeps the phone page up to date, which the phone app forwards to
+# Home Assistant. The manager gives the page to the service when it runs.
 # Capabilities and limits: NBTFoundry/manager, docs/app-bridge.md.
 --app
 ha-bridge
 --compat
 nbt_6.5_armv7
 --bridge
-1.10
+1.11
 --bridge-uses
-show,controller,runner
+show,controller,runner,car-data,service,companion
 --bridge-optional
-status,live-settings,gamepad,touch
+status,live-settings,touch
+--bridge-cds
+sensors.fuel,driving.displayRangeElectricVehicle,driving.odometer,sensors.battery,sensors.temperatureExterior,sensors.temperatureInterior,engine.temperature,driving.speedActual,navigation.GPSPosition,sensors.doors
 # Settings: key|Label|default|choices, at most 12.
 --setting
 debug_log|Debug log|off|off,on
 # What the phone app shows before an install.
 --property
-Licence|MPL-2.0
+Project|NBTFoundry nf-ha-bridge
+--property
+Licence|MPL-2.0; LVGL MIT; Montserrat, Noto Sans CJK OFL-1.1
 --text
-HA Bridge for NBT Manager.
+The car's fuel level and range, mileage, battery, temperatures, position and doors, for Home Assistant.
+--text
+A background service puts them on its page in the phone app.
+--text
+The phone app sends them to your Home Assistant while it is open and linked to the car.
+--text=
+--text
+Set it up in the phone app: More > Home Assistant. Values arrive only while the car is awake.
 --text=
 --text
 Source, licences and notices: https://github.com/NBTFoundry/nf-ha-bridge
+
+--icon
+release/icon.png
+--name
+HA Bridge

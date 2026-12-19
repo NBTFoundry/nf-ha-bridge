@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
 """The desktop build as NBT Manager starts it: the health check without a
-window, a user launch under Xvfb with the iDrive controller's socket; the
-signed package's declaration; the notices being current."""
+window; the background service with car data and its phone page; a user
+launch under Xvfb with the iDrive controller's socket; the signed package's
+declaration; the notices being current."""
 
 import os
 from pathlib import Path
@@ -24,6 +25,48 @@ SDK_DIR = Path(os.environ.get("NBT_SDK_DIR", ROOT.parent / "sdk"))
 FORM = os.environ.get("NBT_APP_FORM", "module")  # the Makefile's FORM
 
 BACK = 1 << 2  # the SDK's nbt/controller_wire.h
+MARKER = "nbt-ha=1"  # src/phone_page.cpp: the rows the phone app reads follow it
+
+# A made-up car, as NBT Manager publishes iDrive's car data: one file per
+# name, "<sequence> <json>". The electric range and the oil temperature are
+# not available (iDrive gives the field's largest value).
+CAR = {
+    "sensors.fuel": '{"fuel":{"range":420,"reserve":0,"tanklevel":38}}',
+    "driving.displayRangeElectricVehicle": '{"displayRangeElectricVehicle":65535}',
+    "driving.odometer": '{"odometer":123456}',
+    "sensors.battery": '{"battery":82}',
+    "sensors.temperatureExterior": '{"temperatureExterior":7.5}',
+    "sensors.temperatureInterior": '{"temperatureInterior":21.04}',
+    "engine.temperature": '{"temperature":{"engine":90,"oil":255}}',
+    "driving.speedActual": '{"speedActual":0}',
+    "navigation.GPSPosition": '{"GPSPosition":{"latitude":48.137154,"longitude":11.576124}}',
+    "sensors.doors": '{"doors":{"driver":0,"passenger":1,"driverRear":0,"passengerRear":0}}',
+}
+ROWS = ["fuel_level=38", "fuel_range=420", "odometer=123456", "battery=82",
+        "outside_temperature=7.5", "inside_temperature=21.0", "coolant_temperature=90",
+        "speed=0", "latitude=48.137154", "longitude=11.576124", "doors_open=1"]
+
+
+def write_car(folder, car):
+    folder.mkdir(exist_ok=True)
+    for name, value in car.items():
+        (folder / f"nbt-bridge1-cds-{name}").write_text(f"1 {value}\n")
+
+
+def page_texts(page):
+    """The text widgets of a phone page file, in order."""
+    return [line.split("\t", 1)[1] for line in page.read_text().splitlines()
+            if line.startswith("text\t")]
+
+
+def wait_page(page, check, timeout=10.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        texts = page_texts(page) if page.exists() else []
+        if check(texts):
+            return texts
+        time.sleep(0.1)
+    raise AssertionError(page.read_text() if page.exists() else "no page")
 
 
 def controller_state(sequence, keys=0, rotation=0):
@@ -50,10 +93,14 @@ def xvfb():
 class App:
     """The application, its log (standard error) read by line."""
 
-    def __init__(self, env, args=(), pass_fds=()):
+    def __init__(self, env, args=(), pass_fds=(), page=None):
         full = {k: v for k, v in os.environ.items() if not k.startswith("NBT_")}
         full.update(env)
-        self.proc = subprocess.Popen([str(APP), *args], stdout=subprocess.DEVNULL,
+        command = [str(APP), *args]
+        if page is not None:  # the phone page's file as descriptor 11
+            full["NBT_TEST_PAGE"] = str(page)
+            command = ["bash", "-c", 'exec "$0" "$@" 11<>"$NBT_TEST_PAGE"', *command]
+        self.proc = subprocess.Popen(command, stdout=subprocess.DEVNULL,
                                      stderr=subprocess.PIPE, env=full, pass_fds=pass_fds)
         self.lines, self.seen, self.buf = [], [], b""
 
@@ -98,6 +145,8 @@ class CheckLaunchTest(unittest.TestCase):
             app = App(env, ["--ready-fd", str(wfd), "--lease-fd", str(lease_fd)], (wfd, lease_fd))
             os.close(wfd)
             try:
+                app.wait(r"page waiting [0-9a-f]{8}")
+                app.wait(r"page values [0-9a-f]{8}")
                 app.wait(r"ready, 1280x480")
                 for _ in range(2):  # ready, then a heartbeat
                     readable, _, _ = select.select([rfd], [], [], 5.0)
@@ -108,6 +157,70 @@ class CheckLaunchTest(unittest.TestCase):
                     app.proc.kill()
                 os.close(rfd)
                 os.close(lease_fd)
+
+
+@unittest.skipUnless(os.access(APP, os.X_OK), f"{APP} not built")
+class ServiceTest(unittest.TestCase):
+    """The service as NBT Manager starts it beside the application, or alone
+    with the car: no screen, car data, the phone page on descriptor 11."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="nbt-ha-bridge-"))
+        self.page = self.tmp / "page"
+        self.page.write_bytes(b"")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def start(self, car=None, language="en"):
+        env = {"NBT_LAUNCH": "user", "NBT_ROLE": "service", "NBT_DATA_DIR": str(self.tmp),
+               "NBT_NO_AUDIO": "1", "NBT_LANGUAGE": language,
+               "NBT_BRIDGE_CAPS": "car-data,service,companion", "NBT_COMPANION_FD": "11",
+               "NBT_COMPANION_EVENTS": str(self.tmp / "events")}
+        if car is not None:
+            write_car(self.tmp / "cds", car)
+            env["NBT_CDS_DIR"] = str(self.tmp / "cds")
+        app = App(env, page=self.page)
+        self.addCleanup(lambda: app.proc.poll() is None and app.proc.kill())
+        app.wait(r"ready, service, caps car-data,service,companion")
+        return app
+
+    def test_the_page_carries_the_car_values(self):
+        app = self.start(CAR)
+        app.wait(r"car data: 11 values")
+        app.wait(r"phone page written")
+        texts = wait_page(self.page, lambda t: MARKER in t and len(t) > t.index(MARKER) + 1)
+        self.assertEqual(texts[0], "Sent to Home Assistant by the phone app: More > Home Assistant.")
+        self.assertEqual(texts[texts.index(MARKER) + 1:], ROWS)
+        self.assertIn("title\tHA Bridge", self.page.read_text())
+        self.assertEqual(app.stop(), 0, app.seen[-20:])
+
+    def test_new_values_replace_the_old_ones(self):
+        app = self.start({"sensors.battery": '{"battery":82}'})
+        wait_page(self.page, lambda t: "battery=82" in t)
+        write_car(self.tmp / "cds", {"sensors.battery": '{"battery":64}'})
+        texts = wait_page(self.page, lambda t: "battery=64" in t)
+        self.assertEqual(texts[texts.index(MARKER) + 1:], ["battery=64"])
+        self.assertEqual(app.stop(), 0, app.seen[-20:])
+
+    def test_without_values_it_says_it_waits(self):
+        app = self.start({"sensors.battery": '{"battery":255}'}, language="ja")
+        app.wait(r"car data: 0 values")
+        texts = wait_page(self.page, lambda t: MARKER in t)
+        self.assertEqual(texts, ["電話のアプリが Home Assistant に送信：その他 > Home Assistant。",
+                                 "車のデータを待っています。", MARKER])
+        self.assertEqual(app.stop(), 0, app.seen[-20:])
+
+    def test_without_car_data_it_still_runs(self):
+        env = {"NBT_LAUNCH": "user", "NBT_ROLE": "service", "NBT_DATA_DIR": str(self.tmp),
+               "NBT_BRIDGE_CAPS": "service,companion", "NBT_COMPANION_FD": "11",
+               "NBT_COMPANION_EVENTS": str(self.tmp / "events")}
+        app = App(env, page=self.page)
+        self.addCleanup(lambda: app.proc.poll() is None and app.proc.kill())
+        app.wait(r"no car data")
+        app.wait(r"ready, service")
+        self.assertEqual(wait_page(self.page, lambda t: MARKER in t)[-1], MARKER)
+        self.assertEqual(app.stop(), 0, app.seen[-20:])
 
 
 @unittest.skipUnless(os.access(APP, os.X_OK), f"{APP} not built")
@@ -125,23 +238,42 @@ class UserLaunchTest(unittest.TestCase):
         self.x.wait(timeout=5)
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def start(self, **settings):
+    def start(self, caps="show,controller", page=None, **settings):
         env = {
             "NBT_LAUNCH": "user", "DISPLAY": self.display, "LIBGL_ALWAYS_SOFTWARE": "1",
             "NBT_NO_AUDIO": "1", "NBT_DATA_DIR": str(self.tmp),
-            "NBT_BRIDGE_CAPS": "show,controller",
+            "NBT_BRIDGE_CAPS": caps,
             "NBT_CONTROLLER_FD": str(self.controller_app.fileno()),
         }
+        if "car-data" in caps:
+            write_car(self.tmp / "cds", CAR)
+            env["NBT_CDS_DIR"] = str(self.tmp / "cds")
+        if page is not None:
+            env.update({"NBT_COMPANION_FD": "11", "NBT_COMPANION_EVENTS": str(self.tmp / "events")})
         env.update({"NBT_SETTING_" + k.upper(): v for k, v in settings.items()})
-        app = App(env, pass_fds=(self.controller_app.fileno(),))
+        app = App(env, pass_fds=(self.controller_app.fileno(),), page=page)
         self.addCleanup(lambda: app.proc.poll() is None and app.proc.kill())
-        app.wait(r"ready, 1280x480, caps show,controller")
+        app.wait(r"ready, 1280x480, caps " + re.escape(caps))
         return app
 
     def test_it_runs_and_stops_when_asked(self):
         app = self.start(debug_log="on")
         time.sleep(0.5)
         self.assertIsNone(app.proc.poll())
+        self.assertEqual(app.stop(), 0, app.seen[-20:])
+
+    def test_it_shows_the_car_values(self):
+        app = self.start("show,controller,car-data")
+        app.wait(r"car data: 11 values")
+        self.assertEqual(app.stop(), 0, app.seen[-20:])
+
+    def test_without_a_service_it_keeps_the_phone_page(self):
+        """An NBT Manager without services gives the page to the application."""
+        page = self.tmp / "page"
+        page.write_bytes(b"")
+        app = self.start("show,controller,car-data,companion", page=page)
+        texts = wait_page(page, lambda t: "doors_open=1" in t)
+        self.assertEqual(texts[texts.index(MARKER) + 1:], ROWS)
         self.assertEqual(app.stop(), 0, app.seen[-20:])
 
     def test_a_long_back_hold_quits(self):
@@ -155,7 +287,8 @@ class UserLaunchTest(unittest.TestCase):
 class PackageTest(unittest.TestCase):
     def test_the_package_declares_its_bridge_and_settings(self):
         """The Makefile's FORM, signed with a throw-away key: with the runner
-        (module, guest) `runner`; native, without."""
+        (module, guest) `runner`; native, without. The car-data names are the
+        ones src/readings.cpp reads."""
         verify = MGR_DIR / "build" / "nbt-verify"
         if not (MGR_DIR / "tools/package.py").exists() or not verify.exists():
             self.skipTest("the manager's tools/package.py or build/nbt-verify is missing")
@@ -189,12 +322,18 @@ class PackageTest(unittest.TestCase):
             out = subprocess.run([str(verify), str(tmp / "ha-bridge-0.1.0.nbt"), str(public), "ha-bridge",
                                   "nbt_6.5_armv7"], check=True, capture_output=True, text=True).stdout
             self.assertIn("app=ha-bridge\n", out)
-            self.assertIn("bridge=1.10\n", out)
             if FORM == "native":
-                self.assertIn("bridge-uses=show,controller\n", out)
+                self.assertIn("bridge=1.10\n", out)
+                self.assertIn("bridge-uses=show,controller,car-data,service,companion\n", out)
             else:
-                self.assertIn("bridge-uses=show,controller,runner\n", out)
-            self.assertIn("bridge-optional=status,live-settings,gamepad,touch\n", out)
+                self.assertIn("bridge=1.11\n", out)
+                self.assertIn("bridge-uses=show,controller,runner,car-data,service,companion\n", out)
+            self.assertIn("bridge-optional=status,live-settings,touch\n", out)
+            source = (ROOT / "src/readings.cpp").read_text()
+            names = re.findall(r'^    "([a-zA-Z.]+)",', source.split("kCarDataNames[]")[1].split("};")[0],
+                               re.M)
+            self.assertEqual(len(names), 10)
+            self.assertIn("bridge-cds=" + ",".join(names) + "\n", out)
 
 
 class NoticeTest(unittest.TestCase):

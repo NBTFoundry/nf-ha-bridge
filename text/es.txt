@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MPL-2.0
+intro = Envía los datos del coche a Home Assistant a través de la app NBT Manager del teléfono.
+setup = Se configura en la app del teléfono: Más > Home Assistant.
+background = Iniciar con el coche, en sus ajustes, la mantiene en marcha.
+waiting = Esperando los datos del coche
+fuel_level = Combustible
+fuel_range = Autonomía
+electric_range = Autonomía eléctrica
+odometer = Kilometraje
+battery = Batería de 12 V
+outside_temperature = Exterior
+inside_temperature = Interior
+coolant_temperature = Refrigerante
+oil_temperature = Aceite
+speed = Velocidad
+position = Posición
+doors_open = Puertas abiertas
+phone_intro = Enviados a Home Assistant por la app del teléfono: Más > Home Assistant.
+phone_waiting = Esperando los datos del coche.

@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MPL-2.0
+# HA Bridge's texts in NBT Manager's seven languages: one `key = text` per
+# line, the same keys in every file. `make text` turns them into src/text.hpp
+# and src/text.cpp (the SDK's tools/ui_text.py) and their Chinese and Japanese
+# characters into src/fonts (tools/make_ui_fonts.py); `make test` fails while
+# either is stale. The kit's own words (Nothing here, the hint) are
+# nbt::ui::kit::word().
+intro = Sends car data to Home Assistant through the NBT Manager phone app.
+setup = Set it up in the phone app: More > Home Assistant.
+background = Start with the car, in its settings, keeps it running.
+waiting = Waiting for the car's data
+# The labels of the values on the screen.
+fuel_level = Fuel
+fuel_range = Range
+electric_range = Electric range
+odometer = Mileage
+battery = 12 V battery
+outside_temperature = Outside
+inside_temperature = Inside
+coolant_temperature = Coolant
+oil_temperature = Oil
+speed = Speed
+position = Position
+doors_open = Doors open
+#@ max 120
+# The phone page (the phone app shows its texts; the rows after nbt-ha=1
+# are for its Home Assistant link).
+phone_intro = Sent to Home Assistant by the phone app: More > Home Assistant.
+phone_waiting = Waiting for the car's data.

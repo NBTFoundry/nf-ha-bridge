@@ -8,11 +8,9 @@
 # gives the version and the sequence; release/package.args describes the package;
 # release/sdk.ref names the NBTFoundry/sdk commit it builds against (ci.yml reads
 # the same file).
-#
-# The last two lines follow the Makefile's FORM:
-#   module  make -j"$(nproc)" module                build/nbt-ha-bridge.so
-#   guest   make -j"$(nproc)" guest                 build/nbt-ha-bridge.guest
-#   native  make -j"$(nproc)" native native-check   build/nbt-ha-bridge-native
+# The catalog environment (CATALOG_APP_CLIENT_ID, CATALOG_APP_KEY) lets the
+# release start the catalog's rebuild; without it the catalog's own schedule
+# lists the release. The release notes: release/notes/X.Y.Z.md.
 name: Release
 
 on:
@@ -42,7 +40,7 @@ jobs:
 
   release:
     needs: pins
-    uses: NBTFoundry/manager/.github/workflows/app-release.yml@c66e3a62a088c282f17fd0dd3274967c7b4e6696 # manager 0.8.0: build image with sys/un.h
+    uses: NBTFoundry/manager/.github/workflows/app-release.yml@45d3d84feaf35794186c6be5a27f80c429195f89 # manager 0.45.0
     permissions:
       contents: write
       packages: read

@@ -43,3 +43,7 @@ repository:
   constructors).
 - Third-party code as git submodules in `third_party/`, unmodified.
 - Never commit a private key; only `release/developer-public.pem`.
+- The phone page's rows after `nbt-ha=1` (`src/phone_page.cpp`, README "The
+  phone page") are read by the phone app (NBTFoundry/mobile-app,
+  `src/protocol/haBridge.ts`): never rename a key or change its number format;
+  add keys only, the phone side first.

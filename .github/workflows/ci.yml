@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MPL-2.0
-# The host build and tests, the same under ASan/UBSan, against the
-# NBTFoundry/sdk commit in release/sdk.ref, and the head-unit forms built with
-# the NBT toolchain release that SDK pins: with the runner (module, guest) and
-# without (native). Keep the form the application uses. The package test runs
-# where NBT Manager's checkout and its nbt-verify are (a workstation), not here.
+# The host build and tests (Xvfb, made-up car data, the service's phone page),
+# the same under ASan/UBSan, against the NBTFoundry/sdk commit in
+# release/sdk.ref, and the module built with the NBT toolchain release that SDK
+# pins. The package test runs where NBT Manager's checkout and its nbt-verify
+# are (a workstation), not here.
 name: ci
 
 on:
@@ -77,8 +77,6 @@ jobs:
           submodules: true
           persist-credentials: false
       - run: make -C sdk toolchain
-      # With the runner, then without.
-      - run: make -C app -j"$(nproc)" module guest
-      - run: make -C app -j"$(nproc)" native native-check
+      - run: make -C app -j"$(nproc)" module
       # legal/NOTICE.txt is current (it carries the toolchain's notices).
       - run: make -C app notice-check
