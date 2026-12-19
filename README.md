@@ -42,11 +42,14 @@ trademarks of BMW AG; Home Assistant is a trademark of the Open Home Foundation.
    local addresses are refused.
 3. **Install** HA Bridge from the phone app's Apps tab. To keep it running
    whenever the car is on: Apps › HA Bridge › Start with the car.
-4. **Phone.** More › Home Assistant: the address, the token, then turn it on.
-   The token stays in the phone's secure storage.
+4. **Phone.** More › Home Assistant: the address, the token, Test, then turn
+   on Send the car's values. The token stays in the phone's secure storage.
 
 Values arrive only while the car is awake and the phone app is open and
-linked to it. Home Assistant keeps the last ones.
+linked to it, every 5 seconds when they change and every 5 minutes anyway.
+The phone app lets the car's link go 5 minutes after your last action on the
+car (2 minutes after it leaves the screen), and never links by itself: open
+the car in the app to send again. Home Assistant keeps the last values.
 
 ## Entities
 
