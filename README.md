@@ -17,7 +17,7 @@ application for [NBT Manager](https://github.com/NBTFoundry/manager) on the
 [NBT Manager phone app](https://github.com/NBTFoundry/mobile-app) carries the
 values to Home Assistant.
 
-**Supported head units:** BMW NBT Evo (iDrive 6). The [earlier NBT](https://nbtfoundry.github.io/compatibility.html#original-nbt)
+**Supported head units:** BMW NBT Evo (iDrive 6). The [original NBT](https://nbtfoundry.github.io/compatibility.html#original-nbt)
 has a separate beta build: the same values, where its iDrive gives them.
 
 Part of [NBTFoundry](https://github.com/NBTFoundry). Not affiliated with or
