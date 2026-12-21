@@ -4,7 +4,8 @@
 # SDK pins, signs it with the apps key (this repository's "release" environment,
 # secret APPS_SIGNING_KEY, after approval; with your own key instead, add
 # public-key: release/developer-public.pem under with:, README "Your own key")
-# and publishes ha-bridge-X.Y.Z.nbt. The tag
+# and publishes ha-bridge-X.Y.Z.nbt, and ha-bridge-X.Y.Z-x86.nbt for the original
+# NBT (the same sources with QNX_CPU=x86, the same package.args). The tag
 # gives the version and the sequence; release/package.args describes the package;
 # release/sdk.ref names the NBTFoundry/sdk commit it builds against (ci.yml reads
 # the same file).
@@ -50,3 +51,5 @@ jobs:
       sdk-ref: ${{ needs.pins.outputs.sdk }}
       build: make -j"$(nproc)" module
       payload: build/nbt-ha-bridge.so
+      build-x86: make -j"$(nproc)" module QNX_CPU=x86 BUILD_DIR=build/x86
+      payload-x86: build/x86/nbt-ha-bridge.so

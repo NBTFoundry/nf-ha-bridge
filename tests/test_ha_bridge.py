@@ -23,6 +23,8 @@ APP = Path(os.environ.get("NBT_HA_BRIDGE_APP", ROOT / "build/nbt-ha-bridge-host"
 MGR_DIR = Path(os.environ.get("NBT_MGR_DIR", ROOT.parent / "manager"))
 SDK_DIR = Path(os.environ.get("NBT_SDK_DIR", ROOT.parent / "sdk"))
 FORM = os.environ.get("NBT_APP_FORM", "module")  # the Makefile's FORM
+# NBT Manager's package verifier (make -C ../manager build/nbt-verify).
+VERIFY = Path(os.environ.get("NBT_VERIFY", MGR_DIR / "build" / "nbt-verify"))
 
 BACK = 1 << 2  # the SDK's nbt/controller_wire.h
 MARKER = "nbt-ha=1"  # src/phone_page.cpp: the rows the phone app reads follow it
@@ -289,8 +291,7 @@ class PackageTest(unittest.TestCase):
         """The Makefile's FORM, signed with a throw-away key: with the runner
         (module, guest) `runner`; native, without. The car-data names are the
         ones src/readings.cpp reads."""
-        verify = MGR_DIR / "build" / "nbt-verify"
-        if not (MGR_DIR / "tools/package.py").exists() or not verify.exists():
+        if not (MGR_DIR / "tools/package.py").exists() or not VERIFY.exists():
             self.skipTest("the manager's tools/package.py or build/nbt-verify is missing")
         if not shutil.which("openssl"):
             self.skipTest("openssl is missing")
@@ -315,25 +316,45 @@ class PackageTest(unittest.TestCase):
                 phdr = struct.pack("<IIIIIIII", 4, 84, 0, 0, len(note), len(note), 4, 4)
                 binary, payload = tmp / "stand-in.so", bytes(elf) + phdr + note
             binary.write_bytes(payload)
-            subprocess.run(["make", "-s", "-C", str(ROOT), "package", f"FORM={FORM}", f"BUILD_DIR={tmp}",
-                            f"PACKAGE_INPUT={binary}", f"APP_KEY={key}", f"NBT_MGR_DIR={MGR_DIR}",
-                            f"NBT_SDK_DIR={SDK_DIR}", "APP_VERSION=0.1.0", "APP_SEQ=1000"],
-                           check=True, capture_output=True)
-            out = subprocess.run([str(verify), str(tmp / "ha-bridge-0.1.0.nbt"), str(public), "ha-bridge",
-                                  "nbt_6.5_armv7"], check=True, capture_output=True, text=True).stdout
-            self.assertIn("app=ha-bridge\n", out)
-            if FORM == "native":
-                self.assertIn("bridge=1.10\n", out)
-                self.assertIn("bridge-uses=show,controller,car-data,service,companion\n", out)
-            else:
-                self.assertIn("bridge=1.11\n", out)
-                self.assertIn("bridge-uses=show,controller,runner,car-data,service,companion\n", out)
-            self.assertIn("bridge-optional=status,live-settings,touch\n", out)
-            source = (ROOT / "src/readings.cpp").read_text()
-            names = re.findall(r'^    "([a-zA-Z.]+)",', source.split("kCarDataNames[]")[1].split("};")[0],
-                               re.M)
-            self.assertEqual(len(names), 10)
-            self.assertIn("bridge-cds=" + ",".join(names) + "\n", out)
+            # NBT Evo's package, then the original NBT's from the same
+            # package.args (QNX_CPU=x86: an i386 stand-in, platform qnx6.5-x86).
+            usage = subprocess.run([str(VERIFY)], capture_output=True, text=True).stderr
+            for cpu in ("armle-v7", "x86"):
+                with self.subTest(cpu=cpu):
+                    if cpu == "x86" and "--platform" not in usage:
+                        self.skipTest(f"{VERIFY} predates --platform: build it again")
+                    self.check_package(tmp, key, public, binary, payload, cpu)
+
+    def check_package(self, tmp, key, public, binary, payload, cpu):
+        x86 = cpu == "x86"
+        if x86:
+            payload = bytearray(payload)
+            struct.pack_into("<H", payload, 18, 3)  # EM_386
+            binary = binary.with_name("x86-" + binary.name)
+            binary.write_bytes(bytes(payload))
+        subprocess.run(["make", "-s", "-C", str(ROOT), "package", f"FORM={FORM}", f"BUILD_DIR={tmp}",
+                        f"QNX_CPU={cpu}", f"PACKAGE_INPUT={binary}", f"APP_KEY={key}",
+                        f"NBT_MGR_DIR={MGR_DIR}", f"NBT_SDK_DIR={SDK_DIR}", "APP_VERSION=0.1.0",
+                        "APP_SEQ=1000"],
+                       check=True, capture_output=True)
+        package = tmp / ("ha-bridge-0.1.0-x86.nbt" if x86 else "ha-bridge-0.1.0.nbt")
+        out = subprocess.run([str(VERIFY), *(["--platform", "qnx6.5-x86"] if x86 else []), str(package),
+                              str(public), "ha-bridge", "nbt_6.5_armv7"],
+                             check=True, capture_output=True, text=True).stdout
+        self.assertIn("app=ha-bridge\n", out)
+        if FORM == "native":
+            self.assertIn("bridge=1.10\n", out)
+            self.assertIn("bridge-uses=show,controller,car-data,service,companion\n", out)
+        else:
+            self.assertIn("bridge=1.11\n", out)
+            self.assertIn("bridge-uses=show,controller,runner,car-data,service,companion\n", out)
+        self.assertIn("bridge-optional=status,live-settings,touch\n", out)
+        self.assertNotIn("bridge-net", out)  # no network rules: the phone page only
+        source = (ROOT / "src/readings.cpp").read_text()
+        names = re.findall(r'^    "([a-zA-Z.]+)",', source.split("kCarDataNames[]")[1].split("};")[0],
+                           re.M)
+        self.assertEqual(len(names), 10)
+        self.assertIn("bridge-cds=" + ",".join(names) + "\n", out)
 
 
 class NoticeTest(unittest.TestCase):

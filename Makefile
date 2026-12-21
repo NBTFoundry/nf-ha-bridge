@@ -18,6 +18,8 @@
 #                     the runner; native-check: its imports exist on the car
 #   vm-test           FORM's payload in the SDK's VM
 #   package           FORM's signed package (APP_KEY; APP_VERSION, APP_SEQ)
+# QNX_CPU=x86 BUILD_DIR=build/x86 builds them for the original NBT (the same
+# sources; its package is ha-bridge-<version>-x86.nbt).
 #   format, clean
 SHELL := /bin/bash
 
@@ -243,16 +245,18 @@ vm-test: $(NBT_SDK_RUNNER) $(PAYLOAD)
 		-c "waitfor /none 20" -c "slay -s TERM nbt-runner" -c "waitfor /none 3" \
 		-c "NBT_LAUNCH=user NBT_ROLE=service NBT_BRIDGE_CAPS=service,companion NBT_RUNNER_FAKE_COMPANION=/dev/shmem/page NBT_COMPANION_EVENTS=/dev/shmem/events $(VM_RUN) &" \
 		-c "waitfor /none 10" -c "slay -s TERM nbt-runner" -c "waitfor /none 3" \
-		-x 'ready, 1280x480' -x 'fake-gl: closed: [1-9][0-9]* frames' \
+		-x 'ready, 1280x480' -x 'fake-(gl|video): closed: [1-9][0-9]* frames' \
 		-x 'phone page on' -x 'ready, service, caps service,companion' -x 'phone page written' \
 		$^
 endif
 
-# --- The signed package: release/package.args describes it; a native
-# program declares no runner (release/native.args, read after it). ---
+# --- The signed package: release/package.args describes it for both head
+# units; a native program declares no runner (release/native.args, read after
+# it). QNX_CPU=x86: the original NBT's, platform qnx6.5-x86. ---
 PACKAGE_INPUT ?= $(PAYLOAD)
-PACKAGE := $(BUILD_DIR)/$(APP)-$(APP_VERSION).nbt
-PACKAGE_ARGS := @release/package.args $(if $(filter native,$(FORM)),@release/native.args)
+PACKAGE := $(BUILD_DIR)/$(APP)-$(APP_VERSION)$(if $(filter x86,$(QNX_CPU)),-x86).nbt
+PACKAGE_ARGS := @release/package.args $(if $(filter native,$(FORM)),@release/native.args) \
+	$(if $(filter x86,$(QNX_CPU)),--platform qnx6.5-x86)
 
 package: $(PACKAGE_INPUT)
 	@test -f "$(APP_KEY)" || { echo "APP_KEY must name the RSA signing key"; exit 1; }

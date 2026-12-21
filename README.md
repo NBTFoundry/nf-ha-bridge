@@ -17,7 +17,8 @@ application for [NBT Manager](https://github.com/NBTFoundry/manager) on the
 [NBT Manager phone app](https://github.com/NBTFoundry/mobile-app) carries the
 values to Home Assistant.
 
-**Supported head units:** BMW NBT Evo (iDrive 6).
+**Supported head units:** BMW NBT Evo (iDrive 6). The [earlier NBT](https://nbtfoundry.github.io/compatibility.html#original-nbt)
+has a separate beta build: the same values, where its iDrive gives them.
 
 Part of [NBTFoundry](https://github.com/NBTFoundry). Not affiliated with or
 endorsed by BMW AG or the Home Assistant project. BMW, iDrive and NBT are
@@ -72,7 +73,8 @@ characters (for example `sensor.my_bmw_battery`).
 - Units are as iDrive gives them: assumed metric whatever the car's display
   settings. Not checked in a car yet.
 - A value iDrive does not have (no electric range on a petrol car, a sensor
-  the car lacks) is not sent.
+  the car lacks, a name the original NBT's iDrive may not give) is not sent,
+  nor shown on the car's screen.
 - `battery` is what iDrive reports as the battery level; `doors_open` counts
   the doors iDrive reports as not closed. Both readings are not confirmed in a
   car yet.
@@ -100,8 +102,9 @@ make -j"$(nproc)" host test test-asan check-static-init   # host binary and test
 The tests start the desktop build as NBT Manager does: a health check without
 a window, the service with made-up car data and its phone page, then a launch
 under Xvfb. The package test needs NBT Manager's checkout (`../manager`, or
-`NBT_MGR_DIR`) with `nbt-verify` built (`make -C ../manager host`); it is
-skipped without.
+`NBT_MGR_DIR`) with `nbt-verify` built (`make -C ../manager host`, or
+`NBT_VERIFY`); it is skipped without, and the original NBT's package with a
+verifier older than `--platform`.
 
 Head unit, with the NBT toolchain (`make -C ../sdk toolchain` once):
 
@@ -110,6 +113,13 @@ make -j"$(nproc)" module                              # build/nbt-ha-bridge.so
 make vm-test                                          # in the SDK's VM
 make APP_KEY=/path/to/apps-signing-key.pem package    # build/ha-bridge-<version>.nbt
 ```
+
+The original NBT (x86, the SDK's `docs/native-apps.md`) runs the same
+sources: add `QNX_CPU=x86 BUILD_DIR=build/x86` to these three
+(`build/x86/ha-bridge-<version>-x86.nbt`). Its GPU has no shader compiler, so
+the UI kit draws the screen on the CPU. `vm-test` builds the SDK's runner,
+which needs `QNX_ENV` and, for x86, `QNX_SCREEN_LIBDIR` (the unit's
+libraries).
 
 `release/package.args` describes the package: the id, the capabilities, the
 car data it reads and the settings. `release/sdk.ref` is the SDK commit CI
@@ -155,7 +165,8 @@ the head-unit builds on every push and pull request. A `vX.Y.Z` tag runs
 `.github/workflows/release.yml`: NBT Manager's application release workflow
 builds the payload, signs it with the apps key after a maintainer approves
 the run (the `release` environment, secret `APPS_SIGNING_KEY`) and publishes
-`ha-bridge-X.Y.Z.nbt`, sequence `X*1000000 + Y*1000 + Z`. Before the tag, write
+`ha-bridge-X.Y.Z.nbt` and `ha-bridge-X.Y.Z-x86.nbt` (the original NBT, same
+`release/package.args`), sequence `X*1000000 + Y*1000 + Z`. Before the tag, write
 `release/notes/X.Y.Z.md`: what the release changes for a car owner (headings
 `### New`, `### Improved`, `### Fixed`, `### Changed`, `### Good to know`). The
 build fails without it, and it tops the release's page.
