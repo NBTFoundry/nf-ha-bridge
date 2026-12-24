@@ -209,8 +209,8 @@ class ServiceTest(unittest.TestCase):
         app = self.start({"sensors.battery": '{"battery":255}'}, language="ja")
         app.wait(r"car data: 0 values")
         texts = wait_page(self.page, lambda t: MARKER in t)
-        self.assertEqual(texts, ["電話のアプリが Home Assistant に送信：その他 > Home Assistant。",
-                                 "車のデータを待っています。", MARKER])
+        self.assertEqual(texts, ["スマートフォンアプリが Home Assistant に送信：その他 > Home Assistant。",
+                                 "車両データを待っています。", MARKER])
         self.assertEqual(app.stop(), 0, app.seen[-20:])
 
     def test_without_car_data_it_still_runs(self):

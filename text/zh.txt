@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: MPL-2.0
-intro = 通过手机上的 NBT Manager 应用将车辆数据发送到 Home Assistant。
+intro = 通过手机上的 NBT Manager 应用，将车辆数据发送到 Home Assistant。
 setup = 在手机应用中设置：更多 > Home Assistant。
-background = 在其设置中开启“随车启动”可使其保持运行。
+background = 在此应用的设置中开启“随车启动”，即可保持运行。
 waiting = 正在等待车辆数据
 fuel_level = 燃油
 fuel_range = 续航里程
-electric_range = 电动续航
+electric_range = 纯电续航
 odometer = 总里程
 battery = 12 V 蓄电池
-outside_temperature = 车外
-inside_temperature = 车内
-coolant_temperature = 冷却液
-oil_temperature = 机油
+outside_temperature = 车外温度
+inside_temperature = 车内温度
+coolant_temperature = 冷却液温度
+oil_temperature = 机油温度
 speed = 车速
 position = 位置
-doors_open = 打开的车门
+doors_open = 未关车门
 phone_intro = 由手机应用发送到 Home Assistant：更多 > Home Assistant。
 phone_waiting = 正在等待车辆数据。

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 intro = Envoie les données de la voiture à Home Assistant par l’application NBT Manager du téléphone.
 setup = À régler dans l’application du téléphone : Plus > Home Assistant.
-background = Démarrer avec la voiture, dans ses réglages, la garde en marche.
+background = Pour la garder active : « Démarrer avec la voiture » (réglages).
 waiting = En attente des données de la voiture
 fuel_level = Carburant
 fuel_range = Autonomie
