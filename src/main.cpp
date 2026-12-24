@@ -25,7 +25,7 @@
 #include "readings.hpp"
 #include "screen.hpp"
 
-/* src/fonts (make text): the Chinese and Japanese characters of text/, on
+/* src/fonts (make text): the Chinese, Japanese and Korean characters of text/, on
  * the kit's Latin fonts. */
 extern "C" const nbt_ui_font_set ha_bridge_fonts;
 

@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MPL-2.0
+intro = Передаёт данные автомобиля в Home Assistant через NBT Manager на телефоне.
+setup = Настройка в приложении на телефоне: Ещё > Home Assistant.
+background = Чтобы работало всегда, включите «Автозапуск» в настройках.
+waiting = Ожидание данных автомобиля
+fuel_level = Топливо
+fuel_range = Запас хода
+electric_range = Запас хода на электротяге
+odometer = Пробег
+battery = Аккумулятор 12 В
+outside_temperature = Снаружи
+inside_temperature = В салоне
+coolant_temperature = Охл. жидкость
+oil_temperature = Масло
+speed = Скорость
+position = Координаты
+doors_open = Открытые двери
+phone_intro = Приложение отправляет данные в Home Assistant: Ещё > Home Assistant.
+phone_waiting = Ожидание данных автомобиля.

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MPL-2.0
+# HA Bridge's texts, pl (en.txt defines the keys).
+intro = Wysyła dane samochodu do Home Assistant przez aplikację NBT Manager na telefonie.
+setup = Skonfiguruj w aplikacji na telefonie: Więcej > Home Assistant.
+background = Aby działała stale, włącz w jej ustawieniach „Uruchamiaj z samochodem”.
+waiting = Oczekiwanie na dane samochodu
+# The labels of the values on the screen.
+fuel_level = Paliwo
+fuel_range = Zasięg
+electric_range = Zasięg elektryczny
+odometer = Przebieg
+battery = Akumulator 12 V
+outside_temperature = Na zewnątrz
+inside_temperature = W środku
+coolant_temperature = Płyn chłodzący
+oil_temperature = Olej
+speed = Prędkość
+position = Położenie
+doors_open = Otwarte drzwi
+#@ max 120
+# The phone page (the phone app shows its texts; the rows after nbt-ha=1
+# are for its Home Assistant link).
+phone_intro = Dane wysyła do Home Assistant aplikacja na telefonie: Więcej > Home Assistant.
+phone_waiting = Oczekiwanie na dane samochodu.

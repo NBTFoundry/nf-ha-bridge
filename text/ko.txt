@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MPL-2.0
+# HA Bridge's texts, ko (en.txt defines the keys).
+intro = 휴대폰의 NBT Manager 앱을 통해 차량 데이터를 Home Assistant로 보냅니다.
+setup = 휴대폰 앱에서 설정하세요: 더보기 > Home Assistant
+background = 이 앱의 설정에서 '차량과 함께 시작'을 켜면 항상 실행됩니다.
+waiting = 차량 데이터를 기다리는 중
+# The labels of the values on the screen.
+fuel_level = 연료
+fuel_range = 주행 가능 거리
+electric_range = 전기 주행 가능 거리
+odometer = 총 주행거리
+battery = 12 V 배터리
+outside_temperature = 외기 온도
+inside_temperature = 실내 온도
+coolant_temperature = 냉각수 온도
+oil_temperature = 오일 온도
+speed = 속도
+position = 위치
+doors_open = 열린 도어
+#@ max 120
+# The phone page (the phone app shows its texts; the rows after nbt-ha=1
+# are for its Home Assistant link).
+phone_intro = 휴대폰 앱이 Home Assistant로 보냅니다: 더보기 > Home Assistant
+phone_waiting = 차량 데이터를 기다리는 중입니다.

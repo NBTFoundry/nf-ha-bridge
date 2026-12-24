@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MPL-2.0
+intro = Envia dados do veículo ao Home Assistant através da app do telemóvel.
+setup = Configure na app do telemóvel: Mais > Home Assistant.
+background = Com «Iniciar com o carro» ligado nas definições, fica sempre ativa.
+waiting = À espera dos dados do veículo
+# The labels of the values on the screen.
+fuel_level = Combustível
+fuel_range = Autonomia
+electric_range = Autonomia elétrica
+odometer = Quilometragem
+battery = Bateria de 12 V
+outside_temperature = Exterior
+inside_temperature = Interior
+coolant_temperature = Líquido de refrigeração
+oil_temperature = Óleo
+speed = Velocidade
+position = Posição
+doors_open = Portas abertas
+# The phone page.
+phone_intro = Enviado ao Home Assistant pela app do telemóvel: Mais > Home Assistant.
+phone_waiting = À espera dos dados do veículo.

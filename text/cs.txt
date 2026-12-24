@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MPL-2.0
+intro = Posílá data z auta do Home Assistant přes aplikaci NBT Manager v telefonu.
+setup = Nastavíte ji v telefonu: Více > Home Assistant.
+background = Aby běžela stále, zapněte v jejím nastavení „Spouštět automaticky“.
+waiting = Čekání na data z auta
+fuel_level = Palivo
+fuel_range = Dojezd
+electric_range = Elektrický dojezd
+odometer = Najeto
+battery = Baterie 12 V
+outside_temperature = Venku
+inside_temperature = Uvnitř
+coolant_temperature = Chladicí kapalina
+oil_temperature = Olej
+speed = Rychlost
+position = Poloha
+doors_open = Otevřené dveře
+phone_intro = Data do Home Assistant posílá aplikace v telefonu: Více > Home Assistant.
+phone_waiting = Čekání na data z auta.

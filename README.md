@@ -135,7 +135,7 @@ it lags.
 | `src/readings.*` | Car data to values: the names read, their ranges, the `key=value` rows |
 | `src/phone_page.*` | The page in the phone app |
 | `src/screen.*` | The page on the iDrive screen |
-| `text/`, `src/text.*`, `src/fonts/` | The texts in seven languages and their Chinese and Japanese characters (`make text`) |
+| `text/`, `src/text.*`, `src/fonts/` | The texts in NBT Manager's languages and their Chinese, Japanese and Korean characters (`make text`) |
 | `tests/` | The unit test (`readings_test.cpp`) and the tests of the desktop build and the package |
 | `release/` | The package description, the SDK pin, the icon, the release notes |
 
@@ -181,6 +181,6 @@ Original NBTFoundry logos and artwork, the icon included (`release/icon.svg`,
 for artwork does not grant trademark rights or imply endorsement by BMW AG.
 
 Builds link the SDK, whose UI kit brings LVGL (MIT) and its fonts (SIL Open
-Font License 1.1), and the texts' Chinese and Japanese characters from Noto
+Font License 1.1), and the texts' Chinese, Japanese and Korean characters from Noto
 Sans CJK (OFL-1.1); `legal/NOTICE.txt` carries their notices. See
 [legal/README.md](legal/README.md) for third-party license notices.

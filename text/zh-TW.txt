@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MPL-2.0
+# HA Bridge's texts, zh-TW (en.txt defines the keys).
+intro = 透過手機的 NBT Manager 應用程式，將車輛資料傳送到 Home Assistant。
+setup = 請在手機應用程式中設定：更多 > Home Assistant。
+background = 在設定中開啟「隨車啟動」，即可持續執行。
+waiting = 正在等待車輛資料
+# The labels of the values on the screen.
+fuel_level = 油量
+fuel_range = 續航里程
+electric_range = 純電續航里程
+odometer = 總里程
+battery = 12 V 電瓶
+outside_temperature = 車外溫度
+inside_temperature = 車內溫度
+coolant_temperature = 冷卻液溫度
+oil_temperature = 機油溫度
+speed = 車速
+position = 位置
+doors_open = 未關車門
+#@ max 120
+# The phone page.
+phone_intro = 由手機應用程式傳送到 Home Assistant：更多 > Home Assistant。
+phone_waiting = 正在等待車輛資料。
