@@ -68,7 +68,7 @@ characters (for example `sensor.my_bmw_battery`).
 | `sensor.<car>_speed` | km/h | speed |
 | `sensor.<car>_latitude`, `_longitude` | ° | |
 | `sensor.<car>_doors_open` | doors | |
-| `device_tracker.<car>` | position as `latitude`, `longitude` attributes (map card) | |
+| `device_tracker.<car>` | `home`, `not_home` or the zone's name; position as `latitude`, `longitude` attributes (map card, history, a person's tracker) | |
 
 - Units are as iDrive gives them: assumed metric whatever the car's display
   settings. Not checked in a car yet.
