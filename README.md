@@ -28,7 +28,7 @@ trademarks of BMW AG; Home Assistant is a trademark of the Open Home Foundation.
 
 - On the head unit, a background service reads iDrive's car data each second
   and puts it on the application's page in the phone app.
-- The phone app, while it is open and linked to the car, reads that page every
+- The phone app, while it is linked to the car, reads that page every
   few seconds and sends the values to Home Assistant's REST API.
 - Nothing leaves the phone unless you turn it on; the car itself never goes
   online.
@@ -51,6 +51,13 @@ linked to it, every 5 seconds when they change and every 5 minutes anyway.
 The phone app lets the car's link go 5 minutes after your last action on the
 car (2 minutes after it leaves the screen), and never links by itself: open
 the car in the app to send again. Home Assistant keeps the last values.
+
+**In the background (Android).** With a phone app that has More › Home
+Assistant › Keep sending in the background, turn that on to go on while you
+use other apps. Open the car in the app once per drive; a notification then
+shows what it does, with Stop. It pauses while the phone is locked and ends 10
+minutes after the car stops giving values. On an iPhone, values are sent only
+while the app is open.
 
 ## Entities
 
