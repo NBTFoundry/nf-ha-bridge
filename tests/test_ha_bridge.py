@@ -49,6 +49,17 @@ ROWS = ["fuel_level=38", "fuel_range=420", "odometer=123456", "battery=82",
         "speed=0", "latitude=48.137154", "longitude=11.576124", "doors_open=1"]
 
 
+def read_page(path):
+    """The phone page, as NBT Manager's worker reads it: until two reads agree. The
+    application rewrites it in place, so one read may catch it halfway."""
+    last = None
+    while True:
+        now = path.read_bytes()
+        if now == last:
+            return now.decode()
+        last = now
+
+
 def write_car(folder, car):
     folder.mkdir(exist_ok=True)
     for name, value in car.items():
@@ -57,7 +68,7 @@ def write_car(folder, car):
 
 def page_texts(page):
     """The text widgets of a phone page file, in order."""
-    return [line.split("\t", 1)[1] for line in page.read_text().splitlines()
+    return [line.split("\t", 1)[1] for line in read_page(page).splitlines()
             if line.startswith("text\t")]
 
 
@@ -68,7 +79,7 @@ def wait_page(page, check, timeout=10.0):
         if check(texts):
             return texts
         time.sleep(0.1)
-    raise AssertionError(page.read_text() if page.exists() else "no page")
+    raise AssertionError(read_page(page) if page.exists() else "no page")
 
 
 def controller_state(sequence, keys=0, rotation=0):
@@ -194,7 +205,7 @@ class ServiceTest(unittest.TestCase):
         texts = wait_page(self.page, lambda t: MARKER in t and len(t) > t.index(MARKER) + 1)
         self.assertEqual(texts[0], "Sent to Home Assistant by the phone app: More > Home Assistant.")
         self.assertEqual(texts[texts.index(MARKER) + 1:], ROWS)
-        self.assertIn("title\tHA Bridge", self.page.read_text())
+        self.assertIn("title\tHA Bridge", read_page(self.page))
         self.assertEqual(app.stop(), 0, app.seen[-20:])
 
     def test_new_values_replace_the_old_ones(self):
