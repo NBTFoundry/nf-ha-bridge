@@ -55,9 +55,10 @@ the car in the app to send again. Home Assistant keeps the last values.
 **In the background (Android).** With a phone app that has More › Home
 Assistant › Keep sending in the background, turn that on to go on while you
 use other apps. Open the car in the app once per drive; a notification then
-shows what it does, with Stop. It pauses while the phone is locked and ends 10
-minutes after the car stops giving values. On an iPhone, values are sent only
-while the app is open.
+shows what it does, with Stop. It goes on while the phone is locked (with an
+older NBT Manager than 0.58.0 on the car it pauses until you unlock it) and
+ends 10 minutes after the car stops giving values. On an iPhone, values are
+sent only while the app is open.
 
 ## Entities
 
